@@ -7,12 +7,12 @@ import { useToast } from '../components/ui/Toast'
 import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
-import client from '../api/client'
+import { changePassword } from '../api/users'
 
 const schema = z
   .object({
     oldPassword: z.string().min(1, 'Current password is required'),
-    newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+    newPassword: z.string().min(6, 'Password must be 6 to 25 characters').max(25, 'Password must be 6 to 25 characters'),
     confirmPassword: z.string().min(1, 'Please confirm your new password'),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
@@ -31,11 +31,9 @@ export default function Account() {
   })
 
   const onSubmit = async (data: FormData) => {
+    if (!user) return
     try {
-      await client.post(`/users/${user?.id}/change-password`, {
-        oldPassword: data.oldPassword,
-        newPassword: data.newPassword,
-      })
+      await changePassword(user.id, data.oldPassword, data.newPassword)
       showToast('Password changed successfully', 'success')
       reset()
     } catch {

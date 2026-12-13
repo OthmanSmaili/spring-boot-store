@@ -1,28 +1,20 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Package } from 'lucide-react'
 import type { Product } from '../../types'
 import { useCart } from '../../hooks/useCart'
-import { useSettings } from '../../hooks/useSettings'
+import { useFormatPrice } from '../../hooks/useFormatPrice'
 import { useToast } from '../ui/Toast'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 
-interface Props {
-  product: Product
-}
-
-export default function ProductCard({ product }: Props) {
-  const navigate = useNavigate()
+export default function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart()
-  const { data: settings } = useSettings()
+  const formatPrice = useFormatPrice()
   const { showToast } = useToast()
   const [loading, setLoading] = useState(false)
 
-  const symbol = settings?.currencySymbol ?? '$'
-
-  const handleAddToCart = async (e: React.MouseEvent) => {
-    e.stopPropagation()
+  const handleAddToCart = async () => {
     setLoading(true)
     try {
       await addItem(product.id)
@@ -34,24 +26,23 @@ export default function ProductCard({ product }: Props) {
     }
   }
 
+  // The title link is stretched over the whole card so the card is a real, keyboard-focusable link,
+  // while the Add to Cart button sits above it and stays independently clickable.
   return (
-    <div
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md"
-      onClick={() => navigate(`/products/${product.id}`)}
-    >
+    <div className="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
       <div className="flex h-48 items-center justify-center bg-gray-100">
-        <Package size={48} className="text-gray-300" />
+        <Package size={48} className="text-gray-300" aria-hidden />
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <Badge variant="default">{product.category.name}</Badge>
+        <Badge variant="default" className="self-start">{product.category.name}</Badge>
         <h3 className="line-clamp-2 font-semibold text-gray-900 group-hover:text-[var(--color-primary)]">
-          {product.name}
+          <Link to={`/products/${product.id}`} className="after:absolute after:inset-0 focus:outline-none">
+            {product.name}
+          </Link>
         </h3>
         <div className="mt-auto flex items-center justify-between pt-2">
-          <span className="text-lg font-bold text-[var(--color-primary)]">
-            {symbol}{Number(product.price).toFixed(2)}
-          </span>
-          <Button size="sm" isLoading={loading} onClick={handleAddToCart}>
+          <span className="text-lg font-bold text-[var(--color-primary)]">{formatPrice(product.price)}</span>
+          <Button size="sm" isLoading={loading} onClick={handleAddToCart} className="relative z-10">
             Add to Cart
           </Button>
         </div>

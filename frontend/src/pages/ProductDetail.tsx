@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, Package, Minus, Plus } from 'lucide-react'
 import { getProduct } from '../api/products'
 import { useCart } from '../hooks/useCart'
-import { useSettings } from '../hooks/useSettings'
+import { useFormatPrice } from '../hooks/useFormatPrice'
 import { useToast } from '../components/ui/Toast'
 import Spinner from '../components/ui/Spinner'
 import Button from '../components/ui/Button'
@@ -18,18 +18,16 @@ export default function ProductDetail() {
     enabled: !!id,
   })
   const { addItem } = useCart()
-  const { data: settings } = useSettings()
+  const formatPrice = useFormatPrice()
   const { showToast } = useToast()
   const [qty, setQty] = useState(1)
   const [loading, setLoading] = useState(false)
-
-  const symbol = settings?.currencySymbol ?? '$'
 
   const handleAdd = async () => {
     if (!product) return
     setLoading(true)
     try {
-      for (let i = 0; i < qty; i++) await addItem(product.id)
+      await addItem(product.id, qty)
       showToast(`${qty}× ${product.name} added to cart`, 'success')
     } catch {
       showToast('Failed to add to cart', 'error')
@@ -70,7 +68,7 @@ export default function ProductDetail() {
           <Badge variant="default">{product.category.name}</Badge>
           <h1 className="text-3xl font-bold text-gray-900">{product.name}</h1>
           <p className="text-3xl font-bold text-[var(--color-primary)]">
-            {symbol}{Number(product.price).toFixed(2)}
+            {formatPrice(product.price)}
           </p>
           <p className="leading-relaxed text-gray-600">{product.description}</p>
 
@@ -79,6 +77,7 @@ export default function ProductDetail() {
             <span className="text-sm font-medium text-gray-700">Quantity</span>
             <div className="flex items-center gap-2 rounded-lg border border-gray-300 p-1">
               <button
+                aria-label="Decrease quantity"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 className="rounded p-1 hover:bg-gray-100"
               >
@@ -86,6 +85,7 @@ export default function ProductDetail() {
               </button>
               <span className="w-8 text-center text-sm font-medium">{qty}</span>
               <button
+                aria-label="Increase quantity"
                 onClick={() => setQty((q) => Math.min(99, q + 1))}
                 className="rounded p-1 hover:bg-gray-100"
               >

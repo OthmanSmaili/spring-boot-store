@@ -1,6 +1,7 @@
 package com.othmansmaili.store.orders;
 
 import com.othmansmaili.store.auth.AuthService;
+import com.othmansmaili.store.users.Role;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -20,13 +21,17 @@ public class OrderService {
         return orders.stream().map(orderMapper::toDto).toList();
     }
 
+    public List<OrderDto> getAllOrdersForAdmin() {
+        return orderRepository.getAllOrdersWithItems().stream().map(orderMapper::toDto).toList();
+    }
+
     public OrderDto getOrder(Long orderId) {
         var order = orderRepository
                 .getOrderWithItems(orderId)
                 .orElseThrow(OrderNotFoundException::new);
 
         var user = authService.getCurrentUser();
-        if (!order.isPlacedBy(user)) {
+        if (!order.isPlacedBy(user) && user.getRole() != Role.ADMIN) {
             throw new AccessDeniedException("You don't have permission to access this order");
         }
 

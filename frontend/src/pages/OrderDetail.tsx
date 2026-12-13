@@ -2,15 +2,9 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft } from 'lucide-react'
 import { getOrder } from '../api/orders'
-import { useSettings } from '../hooks/useSettings'
+import { useFormatPrice } from '../hooks/useFormatPrice'
 import Spinner from '../components/ui/Spinner'
-import Badge from '../components/ui/Badge'
-
-const statusVariant = (s: string) => {
-  if (s === 'PAID') return 'success'
-  if (s === 'FAILED') return 'danger'
-  return 'warning'
-}
+import OrderStatusBadge from '../components/ui/OrderStatusBadge'
 
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>()
@@ -19,8 +13,7 @@ export default function OrderDetail() {
     queryFn: () => getOrder(Number(id)),
     enabled: !!id,
   })
-  const { data: settings } = useSettings()
-  const symbol = settings?.currencySymbol ?? '$'
+  const formatPrice = useFormatPrice()
 
   if (isLoading) return <div className="flex justify-center py-24"><Spinner size="lg" /></div>
   if (!order) return <div className="py-24 text-center text-gray-500">Order not found.</div>
@@ -36,12 +29,10 @@ export default function OrderDetail() {
           <h1 className="text-2xl font-bold text-gray-900">Order #{order.id}</h1>
           <p className="text-sm text-gray-500">{new Date(order.createdAt).toLocaleString()}</p>
         </div>
-        <Badge variant={statusVariant(order.status)} className="text-sm px-3 py-1">
-          {order.status}
-        </Badge>
+        <OrderStatusBadge status={order.status} className="px-3 py-1 text-sm" />
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
             <tr>
@@ -53,15 +44,11 @@ export default function OrderDetail() {
           </thead>
           <tbody className="divide-y divide-gray-100">
             {order.items.map((item) => (
-              <tr key={item.id}>
+              <tr key={item.product.id}>
                 <td className="px-4 py-3 font-medium text-gray-900">{item.product.name}</td>
-                <td className="px-4 py-3 text-right text-gray-500">
-                  {symbol}{Number(item.product.price).toFixed(2)}
-                </td>
+                <td className="px-4 py-3 text-right text-gray-500">{formatPrice(item.product.price)}</td>
                 <td className="px-4 py-3 text-right text-gray-500">{item.quantity}</td>
-                <td className="px-4 py-3 text-right font-semibold text-gray-900">
-                  {symbol}{(Number(item.product.price) * item.quantity).toFixed(2)}
-                </td>
+                <td className="px-4 py-3 text-right font-semibold text-gray-900">{formatPrice(item.totalPrice)}</td>
               </tr>
             ))}
           </tbody>
@@ -69,7 +56,7 @@ export default function OrderDetail() {
             <tr>
               <td colSpan={3} className="px-4 py-3 text-right font-bold text-gray-900">Order Total</td>
               <td className="px-4 py-3 text-right text-lg font-bold text-[var(--color-primary)]">
-                {symbol}{Number(order.totalPrice).toFixed(2)}
+                {formatPrice(order.totalPrice)}
               </td>
             </tr>
           </tfoot>

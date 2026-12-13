@@ -2,24 +2,19 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getProducts } from '../api/products'
 import { useSettings } from '../hooks/useSettings'
+import { useProductCategories } from '../hooks/useProductCategories'
 import ProductGrid from '../components/product/ProductGrid'
 import Button from '../components/ui/Button'
 
 export default function Home() {
   const { data: settings } = useSettings()
-  const { data: products, isLoading } = useQuery({
-    queryKey: ['products'],
-    queryFn: () => getProducts(),
-  })
-
-  const categories = Array.from(
-    new Map((products ?? []).map((p) => [p.category.id, p.category])).values()
-  )
-
+  const { data: products, isLoading } = useQuery({ queryKey: ['products'], queryFn: getProducts })
+  const categories = useProductCategories(products)
   const featured = (products ?? []).slice(0, 8)
 
+  // JSON.stringify yields a quoted, escaped CSS string so the URL can't break out of url().
   const heroStyle = settings?.heroImageUrl
-    ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.6)), url(${settings.heroImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+    ? { backgroundImage: `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.6)), url(${JSON.stringify(settings.heroImageUrl)})`, backgroundSize: 'cover', backgroundPosition: 'center' }
     : { background: `linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%)` }
 
   return (
@@ -62,7 +57,7 @@ export default function Home() {
       {/* Featured Products */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900">New Arrivals</h2>
+          <h2 className="text-xl font-bold text-gray-900">Featured Products</h2>
           <Link to="/products" className="text-sm font-medium text-[var(--color-primary)] hover:underline">
             View all →
           </Link>

@@ -1,40 +1,33 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { useCartStore } from '../store/cartStore'
-import { useToast } from '../components/ui/Toast'
 import Spinner from '../components/ui/Spinner'
-import client from '../api/client'
+import client, { apiErrorMessage } from '../api/client'
 
 export default function Checkout() {
-  const { cartId } = useCartStore()
-  const navigate = useNavigate()
-  const { showToast } = useToast()
+  const cartId = useCartStore((s) => s.cartId)
   const [error, setError] = useState<string | null>(null)
+  // Each POST creates an order, so never send it twice (StrictMode double-runs effects in dev).
+  const started = useRef(false)
 
   useEffect(() => {
-    if (!cartId) {
-      navigate('/cart')
-      return
-    }
-
+    if (!cartId || started.current) return
+    started.current = true
     client
       .post<{ orderId: number; checkoutUrl: string }>('/checkout', { cartId })
-      .then(({ data }) => {
-        window.location.href = data.checkoutUrl
-      })
-      .catch(() => {
-        setError('Failed to create checkout session. Please try again.')
-        showToast('Checkout failed', 'error')
-      })
-  }, [cartId, navigate, showToast])
+      .then(({ data }) => window.location.assign(data.checkoutUrl))
+      .catch((e) => setError(apiErrorMessage(e, 'Failed to create checkout session. Please try again.')))
+  }, [cartId])
+
+  if (!cartId) return <Navigate to="/cart" replace />
 
   if (error) {
     return (
       <div className="flex flex-col items-center gap-4 py-24 text-center">
         <p className="text-red-600">{error}</p>
-        <button onClick={() => navigate('/cart')} className="text-[var(--color-primary)] underline">
+        <Link to="/cart" className="text-[var(--color-primary)] underline">
           Back to Cart
-        </button>
+        </Link>
       </div>
     )
   }
@@ -42,7 +35,7 @@ export default function Checkout() {
   return (
     <div className="flex flex-col items-center gap-4 py-24">
       <Spinner size="lg" />
-      <p className="text-gray-600">Redirecting to checkout…</p>
+      <p className="text-gray-600">Redirecting to secure checkout…</p>
     </div>
   )
 }

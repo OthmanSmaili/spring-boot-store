@@ -10,11 +10,16 @@ export default function CheckoutCancel() {
       </div>
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Payment Cancelled</h1>
-        <p className="mt-2 text-gray-600">Your order was not completed. Your cart is still saved.</p>
+        <p className="mt-2 text-gray-600">Your payment was not completed and you have not been charged.</p>
       </div>
-      <Link to="/cart">
-        <Button>Return to Cart</Button>
-      </Link>
+      <div className="flex gap-4">
+        <Link to="/account/orders">
+          <Button variant="secondary">View Orders</Button>
+        </Link>
+        <Link to="/products">
+          <Button>Continue Shopping</Button>
+        </Link>
+      </div>
     </div>
   )
 }

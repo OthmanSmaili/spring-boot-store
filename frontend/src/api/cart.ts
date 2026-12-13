@@ -14,5 +14,3 @@ export const updateCartItem = (cartId: string, productId: number, quantity: numb
 
 export const removeCartItem = (cartId: string, productId: number) =>
   client.delete(`/carts/${cartId}/items/${productId}`)
-
-export const clearCart = (cartId: string) => client.delete(`/carts/${cartId}/items`)

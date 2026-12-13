@@ -2,21 +2,14 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ShoppingBag } from 'lucide-react'
 import { getOrders } from '../api/orders'
-import { useSettings } from '../hooks/useSettings'
+import { useFormatPrice } from '../hooks/useFormatPrice'
 import Spinner from '../components/ui/Spinner'
-import Badge from '../components/ui/Badge'
+import OrderStatusBadge from '../components/ui/OrderStatusBadge'
 import Button from '../components/ui/Button'
-
-const statusVariant = (s: string) => {
-  if (s === 'PAID') return 'success'
-  if (s === 'FAILED') return 'danger'
-  return 'warning'
-}
 
 export default function Orders() {
   const { data: orders, isLoading } = useQuery({ queryKey: ['orders'], queryFn: getOrders })
-  const { data: settings } = useSettings()
-  const symbol = settings?.currencySymbol ?? '$'
+  const formatPrice = useFormatPrice()
 
   if (isLoading) return <div className="flex justify-center py-24"><Spinner size="lg" /></div>
 
@@ -50,10 +43,10 @@ export default function Orders() {
                     {new Date(order.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge variant={statusVariant(order.status)}>{order.status}</Badge>
+                    <OrderStatusBadge status={order.status} />
                   </td>
                   <td className="px-4 py-3 text-right font-semibold text-gray-900">
-                    {symbol}{Number(order.totalPrice).toFixed(2)}
+                    {formatPrice(order.totalPrice)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Link

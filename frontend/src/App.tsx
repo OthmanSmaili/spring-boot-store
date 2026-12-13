@@ -1,9 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Layout from './components/layout/Layout'
 import AdminLayout from './components/admin/AdminLayout'
 import { useAuthStore } from './store/authStore'
-import { useSettings } from './hooks/useSettings'
+import { useApplySettings } from './hooks/useSettings'
 import { ToastProvider } from './components/ui/Toast'
 
 import Home from './pages/Home'
@@ -25,24 +25,21 @@ import AdminUsers from './pages/admin/AdminUsers'
 import AdminSettings from './pages/admin/AdminSettings'
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1 } },
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 })
 
 function SettingsInitializer() {
-  useSettings()
+  useApplySettings()
   return null
 }
 
-function RequireAuth() {
-  const token = useAuthStore((s) => s.token)
-  if (!token) return <Navigate to="/login" replace />
-  return <Outlet />
-}
-
-function RequireAdmin() {
+// Remember where the user was headed so Login can send them back there.
+function RequireAuth({ admin = false }: { admin?: boolean }) {
   const user = useAuthStore((s) => s.user)
-  if (!user) return <Navigate to="/login" replace />
-  if (user.role !== 'ADMIN') return <Navigate to="/" replace />
+  const token = useAuthStore((s) => s.token)
+  const location = useLocation()
+  if (!token || !user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (admin && user.role !== 'ADMIN') return <Navigate to="/" replace />
   return <Outlet />
 }
 
@@ -69,7 +66,7 @@ export default function App() {
                 <Route path="/account/orders/:id" element={<OrderDetail />} />
               </Route>
             </Route>
-            <Route element={<RequireAdmin />}>
+            <Route element={<RequireAuth admin />}>
               <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/products" element={<AdminProducts />} />

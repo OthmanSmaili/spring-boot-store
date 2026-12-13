@@ -6,16 +6,16 @@ import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = "spring")
 public interface ProductMapper {
-    @Mapping(target = "category.id", source = "category.id")
-    @Mapping(target = "category.name", source = "category.name")
     ProductDto toDto(Product product);
 
-    @Mapping(target = "category.id", source = "category.id")
-    @Mapping(target = "category.name", source = "category.name")
+    ProductDto.CategoryDto toDto(Category category);
+
+    // The controller resolves the category from the repository; mapping it here would
+    // create a detached Category or overwrite the id of the product's managed one.
+    @Mapping(target = "category", ignore = true)
     Product toEntity(ProductDto productDto);
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "category.id", source = "category.id")
-    @Mapping(target = "category.name", source = "category.name")
+    @Mapping(target = "category", ignore = true)
     void update(ProductDto productDto, @MappingTarget Product product);
 }

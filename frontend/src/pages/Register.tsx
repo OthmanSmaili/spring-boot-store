@@ -1,26 +1,30 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { register as registerUser } from '../api/users'
 import { login } from '../api/auth'
+import { apiErrorMessage } from '../api/client'
 import { useAuthStore } from '../store/authStore'
 import { useToast } from '../components/ui/Toast'
 import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
 
+// Mirrors RegisterUserRequest validation on the backend.
 const schema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().trim().min(1, 'Name is required').max(255),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+  password: z.string().min(6, 'Password must be 6 to 25 characters').max(25, 'Password must be 6 to 25 characters'),
 })
 
 type FormData = z.infer<typeof schema>
 
 export default function Register() {
-  const { setAuth } = useAuthStore()
+  const setAuth = useAuthStore((s) => s.setAuth)
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -29,13 +33,18 @@ export default function Register() {
   const onSubmit = async (data: FormData) => {
     try {
       await registerUser(data.name, data.email, data.password)
-      const res = await login(data.email, data.password)
-      setAuth(res.accessToken, res.user)
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Registration failed. Please try again.'), 'error')
+      return
+    }
+    try {
+      const { token, user } = await login(data.email, data.password)
+      setAuth(token, user)
       showToast('Account created!', 'success')
-      navigate('/')
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
-      showToast(msg ?? 'Registration failed. Email may already be in use.', 'error')
+      navigate(from, { replace: true })
+    } catch {
+      showToast('Account created. Please sign in.', 'info')
+      navigate('/login', { state: location.state })
     }
   }
 
@@ -73,7 +82,7 @@ export default function Register() {
 
         <p className="mt-6 text-center text-sm text-gray-500">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-[var(--color-primary)] hover:underline">
+          <Link to="/login" state={location.state} className="font-medium text-[var(--color-primary)] hover:underline">
             Sign in
           </Link>
         </p>

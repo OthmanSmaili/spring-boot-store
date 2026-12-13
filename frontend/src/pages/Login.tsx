@@ -16,11 +16,11 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 export default function Login() {
-  const { setAuth } = useAuthStore()
+  const setAuth = useAuthStore((s) => s.setAuth)
   const { showToast } = useToast()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string })?.from ?? '/'
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -28,8 +28,8 @@ export default function Login() {
 
   const onSubmit = async (data: FormData) => {
     try {
-      const res = await login(data.email, data.password)
-      setAuth(res.accessToken, res.user)
+      const { token, user } = await login(data.email, data.password)
+      setAuth(token, user)
       navigate(from, { replace: true })
     } catch {
       showToast('Invalid email or password', 'error')
@@ -64,7 +64,7 @@ export default function Login() {
 
         <p className="mt-6 text-center text-sm text-gray-500">
           Don't have an account?{' '}
-          <Link to="/register" className="font-medium text-[var(--color-primary)] hover:underline">
+          <Link to="/register" state={location.state} className="font-medium text-[var(--color-primary)] hover:underline">
             Register
           </Link>
         </p>

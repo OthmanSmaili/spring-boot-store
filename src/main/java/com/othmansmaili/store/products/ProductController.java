@@ -50,19 +50,16 @@ public class ProductController {
         @RequestBody ProductDto productDto,
         UriComponentsBuilder uriBuilder
     ) {
-        var categoryDto = productDto.getCategory();
-        if (categoryDto == null) return ResponseEntity.badRequest().build();
-        var category = categoryRepository.findById(categoryDto.getId()).orElse(null);
+        var category = findCategory(productDto);
         if (category == null) return ResponseEntity.badRequest().build();
 
         var product = productMapper.toEntity(productDto);
         product.setCategory(category);
         productRepository.save(product);
-        productDto.setId(product.getId());
 
-        var uri = uriBuilder.path("/products/{id}").buildAndExpand(productDto.getId()).toUri();
+        var uri = uriBuilder.path("/api/products/{id}").buildAndExpand(product.getId()).toUri();
 
-        return ResponseEntity.created(uri).body(productDto);
+        return ResponseEntity.created(uri).body(productMapper.toDto(product));
     }
 
     @PutMapping("/{id}")
@@ -71,9 +68,7 @@ public class ProductController {
         @PathVariable Long id,
         @RequestBody ProductDto productDto
     ) {
-        var categoryDto = productDto.getCategory();
-        if (categoryDto == null) return ResponseEntity.badRequest().build();
-        var category = categoryRepository.findById(categoryDto.getId()).orElse(null);
+        var category = findCategory(productDto);
         if (category == null) return ResponseEntity.badRequest().build();
 
         var product = productRepository.findById(id).orElse(null);
@@ -84,9 +79,8 @@ public class ProductController {
         productMapper.update(productDto, product);
         product.setCategory(category);
         productRepository.save(product);
-        productDto.setId(product.getId());
 
-        return ResponseEntity.ok(productDto);
+        return ResponseEntity.ok(productMapper.toDto(product));
     }
 
     @DeleteMapping("/{id}")
@@ -100,5 +94,11 @@ public class ProductController {
         productRepository.delete(product);
 
         return ResponseEntity.noContent().build();
+    }
+
+    private Category findCategory(ProductDto productDto) {
+        var categoryDto = productDto.getCategory();
+        if (categoryDto == null || categoryDto.getId() == null) return null;
+        return categoryRepository.findById(categoryDto.getId()).orElse(null);
     }
 }

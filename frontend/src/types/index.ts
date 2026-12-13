@@ -11,16 +11,14 @@ export interface Product {
   category: Category
 }
 
-export interface CartItemProduct {
+export interface LineItemProduct {
   id: number
   name: string
   price: number
-  category: Category
 }
 
 export interface CartItem {
-  id: number
-  product: CartItemProduct
+  product: LineItemProduct
   quantity: number
   totalPrice: number
 }
@@ -32,17 +30,21 @@ export interface Cart {
 }
 
 export interface OrderItem {
-  id: number
-  product: { id: number; name: string; price: number }
+  product: LineItemProduct
   quantity: number
+  totalPrice: number
 }
+
+export type OrderStatus = 'PENDING' | 'PAID' | 'FAILED' | 'CANCELED'
 
 export interface Order {
   id: number
-  status: 'PENDING' | 'PAID' | 'FAILED'
+  status: OrderStatus
   createdAt: string
   items: OrderItem[]
   totalPrice: number
+  customerName: string
+  customerEmail: string
 }
 
 export interface User {
@@ -75,9 +77,4 @@ export interface StoreSettings {
   facebookUrl: string | null
   currency: string | null
   currencySymbol: string | null
-}
-
-export interface LoginResponse {
-  accessToken: string
-  user: User
 }

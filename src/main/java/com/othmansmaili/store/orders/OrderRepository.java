@@ -14,6 +14,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE o.customer = :customer")
     List<Order> getOrdersByCustomer(@Param("customer") User customer);
 
+    @EntityGraph(attributePaths = {"items.product", "customer"})
+    @Query("SELECT o FROM Order o ORDER BY o.createdAt DESC")
+    List<Order> getAllOrdersWithItems();
+
     @EntityGraph(attributePaths = "items.product")
     @Query("SELECT o FROM Order o WHERE o.id = :orderId")
     Optional<Order> getOrderWithItems(@Param("orderId") Long orderId);

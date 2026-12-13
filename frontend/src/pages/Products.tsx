@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getProducts } from '../api/products'
+import { useProductCategories } from '../hooks/useProductCategories'
 import ProductGrid from '../components/product/ProductGrid'
 
 type SortKey = 'default' | 'price-asc' | 'price-desc' | 'name-asc'
@@ -14,15 +15,8 @@ export default function Products() {
 
   const selectedCategory = categoryParam ? parseInt(categoryParam) : null
 
-  const { data: products, isLoading } = useQuery({
-    queryKey: ['products'],
-    queryFn: () => getProducts(),
-  })
-
-  const categories = useMemo(
-    () => Array.from(new Map((products ?? []).map((p) => [p.category.id, p.category])).values()),
-    [products]
-  )
+  const { data: products, isLoading } = useQuery({ queryKey: ['products'], queryFn: getProducts })
+  const categories = useProductCategories(products)
 
   const filtered = useMemo(() => {
     let list = products ?? []
@@ -30,7 +24,7 @@ export default function Products() {
     if (searchParam) {
       const q = searchParam.toLowerCase()
       list = list.filter(
-        (p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+        (p) => p.name.toLowerCase().includes(q) || (p.description ?? '').toLowerCase().includes(q)
       )
     }
     if (sort === 'price-asc') list = [...list].sort((a, b) => Number(a.price) - Number(b.price))
