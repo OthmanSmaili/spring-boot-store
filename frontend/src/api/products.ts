@@ -1,5 +1,5 @@
 import client from './client'
-import type { Category, Product } from '../types'
+import type { Category, Product, ProductImage } from '../types'
 
 export interface ProductInput {
   name: string
@@ -27,3 +27,15 @@ export const getCategories = () => client.get<Category[]>('/categories').then((r
 
 export const createCategory = (name: string) =>
   client.post<Category>('/categories', { name }).then((r) => r.data)
+
+export const uploadProductImage = (productId: number, image: Blob, filename: string) => {
+  const form = new FormData()
+  form.append('file', image, filename)
+  return client.post<ProductImage>(`/products/${productId}/images`, form).then((r) => r.data)
+}
+
+export const deleteProductImage = (productId: number, imageId: number) =>
+  client.delete(`/products/${productId}/images/${imageId}`)
+
+export const reorderProductImages = (productId: number, imageIds: number[]) =>
+  client.put<ProductImage[]>(`/products/${productId}/images/order`, imageIds).then((r) => r.data)

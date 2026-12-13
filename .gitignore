@@ -37,3 +37,6 @@ frontend/node/
 
 ### Frontend build output (produced by frontend-maven-plugin / npm run build) ###
 src/main/resources/static/
+
+### Uploaded product images (UPLOADS_DIR) ###
+uploads/

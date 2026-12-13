@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, Package, Minus, Plus } from 'lucide-react'
+import { ChevronLeft, Minus, Plus } from 'lucide-react'
 import { getProduct } from '../api/products'
 import { useCart } from '../hooks/useCart'
 import { useFormatPrice } from '../hooks/useFormatPrice'
@@ -9,6 +9,7 @@ import { useToast } from '../components/ui/Toast'
 import Spinner from '../components/ui/Spinner'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
+import ProductImage from '../components/product/ProductImage'
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
@@ -22,6 +23,9 @@ export default function ProductDetail() {
   const { showToast } = useToast()
   const [qty, setQty] = useState(1)
   const [loading, setLoading] = useState(false)
+  const [selected, setSelected] = useState({ productId: id, index: 0 })
+  // Start from the main image again whenever the user navigates to a different product.
+  const selectedIndex = selected.productId === id ? selected.index : 0
 
   const handleAdd = async () => {
     if (!product) return
@@ -58,9 +62,36 @@ export default function ProductDetail() {
       </Link>
 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-        {/* Image */}
-        <div className="flex aspect-square items-center justify-center rounded-2xl bg-gray-100">
-          <Package size={96} className="text-gray-300" />
+        {/* Images */}
+        <div className="flex flex-col gap-3">
+          <ProductImage
+            src={product.images[selectedIndex]?.url ?? product.images[0]?.url}
+            alt={product.name}
+            iconSize={96}
+            eager
+            className="aspect-square w-full rounded-2xl"
+          />
+          {product.images.length > 1 && (
+            <ul className="grid grid-cols-6 gap-2">
+              {product.images.map((image, index) => (
+                <li key={image.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected({ productId: id, index })}
+                    aria-label={`Show image ${index + 1} of ${product.images.length}`}
+                    aria-current={index === selectedIndex}
+                    className={`block w-full overflow-hidden rounded-lg border-2 transition ${
+                      index === selectedIndex
+                        ? 'border-[var(--color-primary)]'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <ProductImage src={image.url} alt="" iconSize={20} className="aspect-square w-full" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* Info */}

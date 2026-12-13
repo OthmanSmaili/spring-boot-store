@@ -9,12 +9,19 @@ export interface Product {
   description: string
   price: number
   category: Category
+  images: ProductImage[]
+}
+
+export interface ProductImage {
+  id: number
+  url: string
 }
 
 export interface LineItemProduct {
   id: number
   name: string
   price: number
+  mainImageUrl: string | null
 }
 
 export interface CartItem {

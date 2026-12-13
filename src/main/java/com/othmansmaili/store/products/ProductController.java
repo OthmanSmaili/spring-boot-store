@@ -1,8 +1,11 @@
 package com.othmansmaili.store.products;
 
+import com.othmansmaili.store.common.ErrorDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -17,6 +20,7 @@ public class ProductController {
     private final ProductRepository productRepository;
     private final ProductMapper productMapper;
     private final CategoryRepository categoryRepository;
+    private final ProductImageService productImageService;
 
     @GetMapping
     @Operation(summary = "Get all products")
@@ -85,13 +89,15 @@ public class ProductController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete product")
-    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
-        var product = productRepository.findById(id).orElse(null);
-        if (product == null) {
+    public ResponseEntity<?> deleteProduct(@PathVariable Long id) {
+        try {
+            productImageService.deleteProduct(id);
+        } catch (ProductNotFoundException e) {
             return ResponseEntity.notFound().build();
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ErrorDto("This product is part of existing orders and can't be deleted"));
         }
-
-        productRepository.delete(product);
 
         return ResponseEntity.noContent().build();
     }

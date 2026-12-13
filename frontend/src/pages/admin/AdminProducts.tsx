@@ -4,14 +4,18 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Plus, Pencil, Trash2, X } from 'lucide-react'
-import { getProducts, createProduct, updateProduct, deleteProduct, getCategories, createCategory } from '../../api/products'
+import {
+  getProducts, createProduct, updateProduct, deleteProduct, getCategories, createCategory, uploadProductImage,
+} from '../../api/products'
 import { apiErrorMessage } from '../../api/client'
 import { useFormatPrice } from '../../hooks/useFormatPrice'
 import { useToast } from '../../components/ui/Toast'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
 import Spinner from '../../components/ui/Spinner'
-import type { Product } from '../../types'
+import ProductImage from '../../components/product/ProductImage'
+import ProductImagesField, { type QueuedImage } from '../../components/admin/ProductImagesField'
+import type { Product, ProductImage as SavedImage } from '../../types'
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(255),
@@ -31,6 +35,8 @@ export default function AdminProducts() {
   const [modalOpen, setModalOpen] = useState(false)
   const [newCategory, setNewCategory] = useState('')
   const [addingCategory, setAddingCategory] = useState(false)
+  const [images, setImages] = useState<SavedImage[]>([])
+  const [queued, setQueued] = useState<QueuedImage[]>([])
 
   const { register, handleSubmit, reset, setValue, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -45,16 +51,41 @@ export default function AdminProducts() {
     }
   }, [categories, pendingCategoryId, setValue])
 
+  const discardQueued = () => {
+    queued.forEach((q) => URL.revokeObjectURL(q.previewUrl))
+    setQueued([])
+  }
+
   const openAdd = () => {
     setEditing(null)
+    discardQueued()
     reset({ name: '', description: '', price: undefined, categoryId: undefined })
     setModalOpen(true)
   }
 
   const openEdit = (p: Product) => {
     setEditing(p)
+    setImages(p.images)
     reset({ name: p.name, description: p.description ?? '', price: Number(p.price), categoryId: p.category.id })
     setModalOpen(true)
+  }
+
+  const closeModal = () => {
+    discardQueued()
+    setModalOpen(false)
+  }
+
+  // Upload images picked before the product existed, in order. Returns how many failed.
+  const uploadQueued = async (productId: number) => {
+    let failed = 0
+    for (const q of queued) {
+      try {
+        await uploadProductImage(productId, q.image.blob, q.image.filename)
+      } catch {
+        failed++
+      }
+    }
+    return failed
   }
 
   const onSubmit = async (data: FormData) => {
@@ -63,11 +94,16 @@ export default function AdminProducts() {
         await updateProduct(editing.id, data)
         showToast('Product updated', 'success')
       } else {
-        await createProduct(data)
-        showToast('Product created', 'success')
+        const created = await createProduct(data)
+        const failed = await uploadQueued(created.id)
+        if (failed > 0) {
+          showToast(`Product created, but ${failed} image${failed > 1 ? 's' : ''} failed to upload`, 'error')
+        } else {
+          showToast('Product created', 'success')
+        }
       }
       await queryClient.invalidateQueries({ queryKey: ['products'] })
-      setModalOpen(false)
+      closeModal()
     } catch (e) {
       showToast(apiErrorMessage(e, 'Failed to save product'), 'error')
     }
@@ -95,8 +131,8 @@ export default function AdminProducts() {
       await deleteProduct(p.id)
       showToast('Product deleted', 'success')
       await queryClient.invalidateQueries({ queryKey: ['products'] })
-    } catch {
-      showToast('Cannot delete a product that appears in orders or carts', 'error')
+    } catch (e) {
+      showToast(apiErrorMessage(e, 'Failed to delete product'), 'error')
     }
   }
 
@@ -126,7 +162,12 @@ export default function AdminProducts() {
             {(products ?? []).map((p) => (
               <tr key={p.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3 text-gray-500">#{p.id}</td>
-                <td className="px-4 py-3 font-medium text-gray-900">{p.name}</td>
+                <td className="px-4 py-3 font-medium text-gray-900">
+                  <div className="flex items-center gap-3">
+                    <ProductImage src={p.images[0]?.url} alt="" iconSize={18} className="h-10 w-10 rounded-md" />
+                    {p.name}
+                  </div>
+                </td>
                 <td className="px-4 py-3 text-gray-500">{p.category.name}</td>
                 <td className="px-4 py-3 text-right font-semibold">{formatPrice(p.price)}</td>
                 <td className="px-4 py-3 text-right">
@@ -151,12 +192,12 @@ export default function AdminProducts() {
       {modalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={(e) => e.target === e.currentTarget && setModalOpen(false)}
+          onClick={(e) => e.target === e.currentTarget && closeModal()}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="product-modal-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="product-modal-title" className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
               <h2 id="product-modal-title" className="text-lg font-bold text-gray-900">{editing ? 'Edit Product' : 'Add Product'}</h2>
-              <button onClick={() => setModalOpen(false)} aria-label="Close" className="text-gray-400 hover:text-gray-600">
+              <button onClick={closeModal} aria-label="Close" className="text-gray-400 hover:text-gray-600">
                 <X size={20} />
               </button>
             </div>
@@ -205,8 +246,15 @@ export default function AdminProducts() {
                   </Button>
                 </div>
               </div>
+              <ProductImagesField
+                productId={editing?.id ?? null}
+                images={images}
+                setImages={setImages}
+                queued={queued}
+                setQueued={setQueued}
+              />
               <div className="flex gap-3 pt-2">
-                <Button type="button" variant="secondary" className="flex-1" onClick={() => setModalOpen(false)}>
+                <Button type="button" variant="secondary" className="flex-1" onClick={closeModal}>
                   Cancel
                 </Button>
                 <Button type="submit" className="flex-1" isLoading={isSubmitting}>

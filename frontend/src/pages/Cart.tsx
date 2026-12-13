@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/authStore'
 import { useToast } from '../components/ui/Toast'
 import Button from '../components/ui/Button'
 import Spinner from '../components/ui/Spinner'
+import ProductImage from '../components/product/ProductImage'
 
 export default function Cart() {
   const { cart, isLoading, updateItem, removeItem } = useCart()
@@ -57,9 +58,7 @@ export default function Cart() {
               const busy = busyProductId === item.product.id
               return (
                 <li key={item.product.id} className={`flex items-center gap-4 p-4 ${busy ? 'opacity-60' : ''}`}>
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-300">
-                    <ShoppingCart size={24} />
-                  </div>
+                  <ProductImage src={item.product.mainImageUrl} alt="" iconSize={24} className="h-16 w-16 rounded-lg" />
                   <div className="min-w-0 flex-1">
                     <Link to={`/products/${item.product.id}`} className="block truncate font-medium text-gray-900 hover:underline">
                       {item.product.name}

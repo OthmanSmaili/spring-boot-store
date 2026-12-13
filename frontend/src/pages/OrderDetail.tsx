@@ -5,6 +5,7 @@ import { getOrder } from '../api/orders'
 import { useFormatPrice } from '../hooks/useFormatPrice'
 import Spinner from '../components/ui/Spinner'
 import OrderStatusBadge from '../components/ui/OrderStatusBadge'
+import ProductImage from '../components/product/ProductImage'
 
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>()
@@ -45,7 +46,12 @@ export default function OrderDetail() {
           <tbody className="divide-y divide-gray-100">
             {order.items.map((item) => (
               <tr key={item.product.id}>
-                <td className="px-4 py-3 font-medium text-gray-900">{item.product.name}</td>
+                <td className="px-4 py-3 font-medium text-gray-900">
+                  <div className="flex items-center gap-3">
+                    <ProductImage src={item.product.mainImageUrl} alt="" iconSize={20} className="h-10 w-10 rounded-md" />
+                    <Link to={`/products/${item.product.id}`} className="hover:underline">{item.product.name}</Link>
+                  </div>
+                </td>
                 <td className="px-4 py-3 text-right text-gray-500">{formatPrice(item.product.price)}</td>
                 <td className="px-4 py-3 text-right text-gray-500">{item.quantity}</td>
                 <td className="px-4 py-3 text-right font-semibold text-gray-900">{formatPrice(item.totalPrice)}</td>

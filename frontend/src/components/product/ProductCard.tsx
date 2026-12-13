@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Package } from 'lucide-react'
 import type { Product } from '../../types'
 import { useCart } from '../../hooks/useCart'
 import { useFormatPrice } from '../../hooks/useFormatPrice'
 import { useToast } from '../ui/Toast'
 import Badge from '../ui/Badge'
 import Button from '../ui/Button'
+import ProductImage from './ProductImage'
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart()
@@ -30,9 +30,7 @@ export default function ProductCard({ product }: { product: Product }) {
   // while the Add to Cart button sits above it and stays independently clickable.
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
-      <div className="flex h-48 items-center justify-center bg-gray-100">
-        <Package size={48} className="text-gray-300" aria-hidden />
-      </div>
+      <ProductImage src={product.images[0]?.url} alt="" className="aspect-[4/3] w-full" />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <Badge variant="default" className="self-start">{product.category.name}</Badge>
         <h3 className="line-clamp-2 font-semibold text-gray-900 group-hover:text-[var(--color-primary)]">
