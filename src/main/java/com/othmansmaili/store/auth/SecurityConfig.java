@@ -75,7 +75,9 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(c -> {
                 featureSecurityRules.forEach(r -> r.configure(c));
-                c.anyRequest().authenticated();
+                // SPA: React routes must reach index.html unauthenticated;
+                // API endpoints are protected by their own SecurityRules above.
+                c.anyRequest().permitAll();
             })
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .exceptionHandling(c -> {

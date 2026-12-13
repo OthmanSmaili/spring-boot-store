@@ -30,8 +30,8 @@ client.interceptors.response.use(
       }
       isRefreshing = true
       try {
-        const { data } = await axios.post<{ accessToken: string }>('/auth/refresh')
-        const newToken = data.accessToken
+        const { data } = await axios.post<{ token: string }>('/auth/refresh')
+        const newToken = data.token
         const user = useAuthStore.getState().user
         if (user) {
           useAuthStore.getState().setAuth(newToken, user)

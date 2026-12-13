@@ -10,5 +10,11 @@ public class ProductDto {
     private String name;
     private String description;
     private BigDecimal price;
-    private Byte categoryId;
+    private CategoryDto category;
+
+    @Data
+    public static class CategoryDto {
+        private Byte id;
+        private String name;
+    }
 }

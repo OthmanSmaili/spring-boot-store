@@ -50,10 +50,10 @@ public class ProductController {
         @RequestBody ProductDto productDto,
         UriComponentsBuilder uriBuilder
     ) {
-        var category = categoryRepository.findById(productDto.getCategoryId()).orElse(null);
-        if (category == null) {
-            return ResponseEntity.badRequest().build();
-        }
+        var categoryDto = productDto.getCategory();
+        if (categoryDto == null) return ResponseEntity.badRequest().build();
+        var category = categoryRepository.findById(categoryDto.getId()).orElse(null);
+        if (category == null) return ResponseEntity.badRequest().build();
 
         var product = productMapper.toEntity(productDto);
         product.setCategory(category);
@@ -71,10 +71,10 @@ public class ProductController {
         @PathVariable Long id,
         @RequestBody ProductDto productDto
     ) {
-        var category = categoryRepository.findById(productDto.getCategoryId()).orElse(null);
-        if (category == null) {
-            return ResponseEntity.badRequest().build();
-        }
+        var categoryDto = productDto.getCategory();
+        if (categoryDto == null) return ResponseEntity.badRequest().build();
+        var category = categoryRepository.findById(categoryDto.getId()).orElse(null);
+        if (category == null) return ResponseEntity.badRequest().build();
 
         var product = productRepository.findById(id).orElse(null);
         if (product == null) {

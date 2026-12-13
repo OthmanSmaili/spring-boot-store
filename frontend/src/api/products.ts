@@ -14,11 +14,20 @@ export const createProduct = (data: {
   description: string
   price: number
   categoryId: number
-}) => client.post<Product>('/products', data).then((r) => r.data)
+}) =>
+  client
+    .post<Product>('/products', { ...data, category: { id: data.categoryId } })
+    .then((r) => r.data)
 
 export const updateProduct = (
   id: number,
   data: Partial<{ name: string; description: string; price: number; categoryId: number }>
-) => client.put<Product>(`/products/${id}`, data).then((r) => r.data)
+) =>
+  client
+    .put<Product>(`/products/${id}`, {
+      ...data,
+      ...(data.categoryId ? { category: { id: data.categoryId } } : {}),
+    })
+    .then((r) => r.data)
 
 export const deleteProduct = (id: number) => client.delete(`/products/${id}`)
