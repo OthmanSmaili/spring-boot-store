@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
 
-const client = axios.create({ baseURL: '' })
+const client = axios.create({ baseURL: '/api' })
 
 client.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token
@@ -30,7 +30,7 @@ client.interceptors.response.use(
       }
       isRefreshing = true
       try {
-        const { data } = await axios.post<{ token: string }>('/auth/refresh')
+        const { data } = await axios.post<{ token: string }>('/api/auth/refresh')
         const newToken = data.token
         const user = useAuthStore.getState().user
         if (user) {

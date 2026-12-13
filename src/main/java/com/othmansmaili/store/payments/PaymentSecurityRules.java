@@ -10,6 +10,6 @@ import org.springframework.stereotype.Component;
 public class PaymentSecurityRules implements SecurityRules {
     @Override
     public void configure(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
-        registry.requestMatchers(HttpMethod.POST, "/checkout/webhook").permitAll();
+        registry.requestMatchers(HttpMethod.POST, "/api/checkout/webhook").permitAll();
     }
 }

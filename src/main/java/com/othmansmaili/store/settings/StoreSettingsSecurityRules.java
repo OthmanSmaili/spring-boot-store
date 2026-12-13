@@ -9,6 +9,6 @@ import org.springframework.stereotype.Component;
 public class StoreSettingsSecurityRules implements SecurityRules {
     @Override
     public void configure(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
-        registry.requestMatchers("/settings").permitAll();
+        registry.requestMatchers("/api/settings").permitAll();
     }
 }
