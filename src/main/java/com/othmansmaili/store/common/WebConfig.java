@@ -31,8 +31,10 @@ public class WebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Uploaded images. Filenames are random UUIDs that never change content, so they can be cached forever.
         // This more specific pattern wins over "/**", so a missing image is a 404 rather than index.html.
+        // Demo product photos ship inside the jar (src/main/resources/demo-images) and are served from the same
+        // URLs as uploads, so a fresh install shows them without copying files; uploaded files are checked first.
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(Path.of(uploadsDir).toAbsolutePath().toUri().toString())
+                .addResourceLocations(Path.of(uploadsDir).toAbsolutePath().toUri().toString(), "classpath:/demo-images/")
                 .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
 
         registry.addResourceHandler("/**")

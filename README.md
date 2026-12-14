@@ -35,6 +35,8 @@ It provides a set of **RESTful APIs** for managing products, users, orders, and 
 
 Admins upload up to 6 images per product from **Admin → Products** (the first one is the main image shown on cards, in the cart and in orders). The browser scales photos down to 1600px and re-encodes them before uploading; the server accepts JPEG, PNG and WebP files up to 5 MB.
 
+The demo products come with AI-generated photos bundled in `src/main/resources/demo-images/products/`; delete or replace them from the admin panel like any other image.
+
 Images are stored on disk under `UPLOADS_DIR` (default: `./uploads`, relative to where the app is started) and served from `/uploads/products/…`.
 
 > **Production:** mount a persistent volume at `UPLOADS_DIR` (and include it in your backups). Container filesystems are wiped on redeploy, which would delete every product image.
